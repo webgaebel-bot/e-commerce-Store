@@ -21,7 +21,7 @@ export default function AdminOrders() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("*, order_items(*, products(name)), profiles!inner(full_name)")
+        .select("*, order_items(*, products(name))")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
