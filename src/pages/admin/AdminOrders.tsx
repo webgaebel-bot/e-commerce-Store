@@ -49,7 +49,7 @@ export default function AdminOrders() {
             <div key={order.id} className="border rounded-lg p-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                 <div>
-                  <p className="font-medium">{order.profiles?.full_name || "Customer"}</p>
+                  <p className="font-medium">Order</p>
                   <p className="text-xs text-muted-foreground font-mono">#{order.id.slice(0, 8)}</p>
                   <p className="text-sm text-muted-foreground">{format(new Date(order.created_at), "MMM d, yyyy 'at' h:mm a")}</p>
                 </div>
