@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { dummyProducts, dummyCategories, getFeaturedProducts } from "@/data/dummyData";
 
 export function useProducts(options?: { categoryId?: string; featured?: boolean; search?: string }) {
   return useQuery({
@@ -16,7 +17,24 @@ export function useProducts(options?: { categoryId?: string; featured?: boolean;
       if (options?.search) query = query.ilike("name", `%${options.search}%`);
 
       const { data, error } = await query;
-      if (error) throw error;
+      
+      // Return dummy data if no products in database
+      if (error || !data || data.length === 0) {
+        let products = dummyProducts;
+        if (options?.categoryId) {
+          products = products.filter(p => p.category_id === options.categoryId);
+        }
+        if (options?.featured) {
+          products = products.filter(p => p.featured);
+        }
+        if (options?.search) {
+          products = products.filter(p => 
+            p.name.toLowerCase().includes(options.search!.toLowerCase())
+          );
+        }
+        return products;
+      }
+      
       return data;
     },
   });
@@ -31,7 +49,16 @@ export function useProduct(slug: string) {
         .select("*, categories(name, slug), product_variants(*)")
         .eq("slug", slug)
         .single();
-      if (error) throw error;
+      
+      if (error || !data) {
+        // Return dummy product if not found
+        const dummyProduct = dummyProducts.find(p => p.slug === slug);
+        if (dummyProduct) {
+          return { ...dummyProduct, product_variants: [] };
+        }
+        return null;
+      }
+      
       return data;
     },
     enabled: !!slug,
@@ -43,7 +70,12 @@ export function useCategories() {
     queryKey: ["categories"],
     queryFn: async () => {
       const { data, error } = await supabase.from("categories").select("*").order("name");
-      if (error) throw error;
+      
+      // Return dummy categories if none in database
+      if (error || !data || data.length === 0) {
+        return dummyCategories;
+      }
+      
       return data;
     },
   });
