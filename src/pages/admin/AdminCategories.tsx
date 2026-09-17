@@ -20,9 +20,13 @@ export default function AdminCategories() {
   const { data: categories, isLoading } = useQuery({
     queryKey: ["admin-categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("categories").select("*").order("name");
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase.from("categories").select("*").order("name");
+        if (!error && data) return data;
+      } catch {
+        // fallback
+      }
+      return [];
     },
   });
 

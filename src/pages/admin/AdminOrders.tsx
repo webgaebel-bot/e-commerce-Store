@@ -19,12 +19,16 @@ export default function AdminOrders() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, order_items(*, products(name))")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("orders")
+          .select("*, order_items(*, products(name))")
+          .order("created_at", { ascending: false });
+        if (!error && data) return data;
+      } catch {
+        // fallback
+      }
+      return [];
     },
   });
 

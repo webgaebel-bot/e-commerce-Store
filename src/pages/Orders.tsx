@@ -21,13 +21,18 @@ export default function Orders() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ["orders", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, order_items(*, products(name, images))")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("orders")
+          .select("*, order_items(*, products(name, images))")
+          .eq("user_id", user!.id)
+          .order("created_at", { ascending: false });
+        if (!error && data && data.length > 0) return data;
+      } catch {
+        // fallback
+      }
+      const local = JSON.parse(localStorage.getItem("local_orders") || "[]");
+      return local.filter((o: any) => o.user_id === user!.id);
     },
     enabled: !!user,
   });

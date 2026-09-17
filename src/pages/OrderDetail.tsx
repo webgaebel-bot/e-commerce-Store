@@ -37,14 +37,19 @@ export default function OrderDetail() {
   const { data: order, isLoading } = useQuery({
     queryKey: ["order", orderId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, order_items(*, products(name, images, slug))")
-        .eq("id", orderId)
-        .eq("user_id", user!.id)
-        .single();
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("orders")
+          .select("*, order_items(*, products(name, images, slug))")
+          .eq("id", orderId)
+          .eq("user_id", user!.id)
+          .single();
+        if (!error && data) return data;
+      } catch {
+        // fallback
+      }
+      const local = JSON.parse(localStorage.getItem("local_orders") || "[]");
+      return local.find((o: any) => o.id === orderId && o.user_id === user!.id) || null;
     },
     enabled: !!user && !!orderId
   });

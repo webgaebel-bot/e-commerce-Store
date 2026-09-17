@@ -1,0 +1,8 @@
+{
+  "name": "LUXE Store",
+  "description": "Discover curated premium products at LUXE Store with product catalog, cart, checkout, order tracking, and admin dashboard",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

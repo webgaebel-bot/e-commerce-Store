@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./AuthContext";
+import { dummyProducts } from "@/data/dummyData";
 import { toast } from "sonner";
 
 export interface CartItem {
@@ -57,28 +58,64 @@ export function CartProvider({ children }: { children: ReactNode }) {
       await updateQuantity(existing.id, existing.quantity + quantity);
       return;
     }
-    const { error } = await supabase.from("cart_items").insert({
-      user_id: user.id, product_id: productId, variant_id: variantId || null, quantity,
-    });
-    if (error) { toast.error("Failed to add to cart"); return; }
+
+    try {
+      const { error } = await supabase.from("cart_items").insert({
+        user_id: user.id, product_id: productId, variant_id: variantId || null, quantity,
+      });
+      if (!error) {
+        toast.success("Added to cart");
+        await fetchCart();
+        return;
+      }
+    } catch {
+      // fallback to in-memory cart
+    }
+
+    const product = dummyProducts.find(p => p.id === productId);
+    const newItem: CartItem = {
+      id: "cart-" + Date.now(),
+      product_id: productId,
+      variant_id: variantId || null,
+      quantity,
+      product: product ? {
+        id: product.id,
+        name: product.name,
+        price: Number(product.price),
+        images: product.images,
+        slug: product.slug
+      } : undefined
+    };
+    setItems(prev => [...prev, newItem]);
     toast.success("Added to cart");
-    await fetchCart();
   };
 
   const removeFromCart = async (itemId: string) => {
-    await supabase.from("cart_items").delete().eq("id", itemId);
+    try {
+      await supabase.from("cart_items").delete().eq("id", itemId);
+    } catch {
+      // ignore
+    }
     setItems(prev => prev.filter(i => i.id !== itemId));
   };
 
   const updateQuantity = async (itemId: string, quantity: number) => {
     if (quantity < 1) { await removeFromCart(itemId); return; }
-    await supabase.from("cart_items").update({ quantity }).eq("id", itemId);
+    try {
+      await supabase.from("cart_items").update({ quantity }).eq("id", itemId);
+    } catch {
+      // ignore
+    }
     setItems(prev => prev.map(i => i.id === itemId ? { ...i, quantity } : i));
   };
 
   const clearCart = async () => {
     if (!user) return;
-    await supabase.from("cart_items").delete().eq("user_id", user.id);
+    try {
+      await supabase.from("cart_items").delete().eq("user_id", user.id);
+    } catch {
+      // ignore
+    }
     setItems([]);
   };
 

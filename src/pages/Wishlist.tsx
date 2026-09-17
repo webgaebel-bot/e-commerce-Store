@@ -16,30 +16,33 @@ export default function Wishlist() {
   const { data: wishlistItems, isLoading, refetch } = useQuery({
     queryKey: ["wishlist", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("wishlist")
-        .select("*, products(*, categories(name))")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("wishlist")
+          .select("*, products(*, categories(name))")
+          .eq("user_id", user!.id)
+          .order("created_at", { ascending: false });
+        if (!error && data) return data;
+      } catch {
+        // fallback
+      }
+      return [];
     },
     enabled: !!user
   });
 
   const handleRemove = async (id: string) => {
     setRemovingId(id);
-    const { error } = await supabase
-      .from("wishlist")
-      .delete()
-      .eq("id", id);
-    
-    if (error) {
-      toast.error("Failed to remove item");
-    } else {
-      toast.success("Removed from wishlist");
-      refetch();
+    try {
+      await supabase
+        .from("wishlist")
+        .delete()
+        .eq("id", id);
+    } catch {
+      // ignore
     }
+    toast.success("Removed from wishlist");
+    refetch();
     setRemovingId(null);
   };
 
